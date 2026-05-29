@@ -23,17 +23,29 @@
 
 ### 2.1 依赖
 
-```txt
-# requirements-test.txt
+测试依赖已在 `pyproject.toml` 中配置为开发依赖：
 
-pytest==7.4.3
-pytest-asyncio==0.23.2
-pytest-cov==4.1.0
-httpx==0.25.2
-pytest-mock==3.12.0
+```toml
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.3",
+    "pytest-asyncio>=0.23.2",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "black>=23.12.0",
+    "isort>=5.13.0",
+    "ruff>=0.1.0",
+]
 ```
 
-### 2.2 测试配置
+### 2.2 安装
+
+```bash
+# 安装开发依赖
+uv sync --extra dev
+```
+
+### 2.3 测试配置
 
 ```python
 # tests/conftest.py
@@ -483,26 +495,31 @@ class TestResponseTime:
 ### 8.1 运行所有测试
 
 ```bash
-# 运行所有测试
-pytest
+# 使用uv运行测试（推荐）
+uv run pytest
 
 # 运行并生成覆盖率报告
-pytest --cov=src --cov-report=html
+uv run pytest --cov=src --cov-report=html
 
 # 运行特定类型的测试
-pytest tests/unit/          # 单元测试
-pytest tests/integration/   # 集成测试
-pytest tests/e2e/           # 端到端测试
+uv run pytest tests/unit/          # 单元测试
+uv run pytest tests/integration/   # 集成测试
+uv run pytest tests/e2e/           # 端到端测试
+
+# 运行代码质量检查
+uv run black src/ tests/           # 代码格式化
+uv run isort src/ tests/           # import排序
+uv run ruff check src/ tests/      # lint检查
 ```
 
 ### 8.2 测试报告
 
 ```bash
 # 生成HTML测试报告
-pytest --html=reports/test_report.html
+uv run pytest --html=reports/test_report.html
 
 # 生成JUnit XML报告（用于CI）
-pytest --junitxml=reports/test_results.xml
+uv run pytest --junitxml=reports/test_results.xml
 ```
 
 ---
@@ -523,28 +540,47 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11"]
+        python-version: ["3.11", "3.12"]
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v3
+      with:
+        version: "latest"
 
     - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: ${{ matrix.python-version }}
+      run: uv python install ${{ matrix.python-version }}
 
     - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install -r requirements-test.txt
+      run: uv sync --extra dev
 
     - name: Run tests
-      run: |
-        pytest --cov=src --cov-report=xml
+      run: uv run pytest --cov=src --cov-report=xml
 
     - name: Upload coverage
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v4
       with:
         file: ./coverage.xml
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v3
+
+    - name: Set up Python
+      run: uv python install 3.11
+
+    - name: Install dependencies
+      run: uv sync --extra dev
+
+    - name: Run linting
+      run: |
+        uv run ruff check src/ tests/
+        uv run black --check src/ tests/
+        uv run isort --check-only src/ tests/
 ```

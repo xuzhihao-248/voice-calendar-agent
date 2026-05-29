@@ -9,42 +9,47 @@ voice-calendar-agent/
 │   ├── development.md       # 开发文档（本文件）
 │   └── test.md              # 测试文档
 ├── src/
-│   ├── backend/
-│   │   ├── __init__.py
-│   │   ├── main.py          # FastAPI入口
-│   │   ├── config.py        # 配置管理
-│   │   ├── api/
-│   │   │   ├── __init__.py
-│   │   │   ├── events.py    # 事件CRUD接口
-│   │   │   └── voice.py     # 语音识别接口
-│   │   ├── core/
-│   │   │   ├── __init__.py
-│   │   │   ├── calendar_service.py  # 日历业务逻辑
-│   │   │   ├── voice_service.py     # 语音识别服务
-│   │   │   └── nlu_service.py       # NLU解析服务
-│   │   ├── models/
-│   │   │   ├── __init__.py
-│   │   │   ├── event.py     # 事件数据模型
-│   │   │   └── database.py  # 数据库连接
-│   │   └── utils/
-│   │       ├── __init__.py
-│   │       └── time_parser.py  # 时间解析工具
-│   └── frontend/
-│       ├── gui/
+│   └── voice_calendar_agent/
+│       ├── __init__.py
+│       ├── __main__.py      # 入口点（python -m voice_calendar_agent）
+│       ├── app.py           # FastAPI应用入口
+│       ├── config.py        # 配置管理
+│       ├── backend/
 │       │   ├── __init__.py
-│       │   ├── app.py       # GUI主程序
-│       │   ├── main_window.py
-│       │   └── widgets/
-│       │       ├── event_list.py
-│       │       ├── voice_input.py
-│       │       └── status_bar.py
-│       └── web/             # Web端（预留）
+│       │   ├── api/
+│       │   │   ├── __init__.py
+│       │   │   ├── events.py    # 事件CRUD接口
+│       │   │   └── voice.py     # 语音识别接口
+│       │   ├── core/
+│       │   │   ├── __init__.py
+│       │   │   ├── calendar_service.py  # 日历业务逻辑
+│       │   │   ├── voice_service.py     # 语音识别服务
+│       │   │   └── nlu_service.py       # NLU解析服务
+│       │   ├── models/
+│       │   │   ├── __init__.py
+│       │   │   ├── event.py     # 事件数据模型
+│       │   │   └── database.py  # 数据库连接
+│       │   └── utils/
+│       │       ├── __init__.py
+│       │       └── time_parser.py  # 时间解析工具
+│       └── frontend/
+│           ├── __init__.py
+│           ├── gui/
+│           │   ├── __init__.py
+│           │   ├── app.py       # GUI主程序
+│           │   ├── main_window.py
+│           │   └── widgets/
+│           │       ├── event_list.py
+│           │       ├── voice_input.py
+│           │       └── status_bar.py
+│           └── web/             # Web端（预留）
 ├── models/
 │   └── vosk/                # Vosk模型文件
 ├── data/
 │   └── calendar.db          # SQLite数据库
-├── requirements.txt
-├── setup.py
+├── tests/                   # 测试目录
+├── pyproject.toml           # 项目配置（uv管理）
+├── main.py                  # 启动入口
 ├── .env.example
 ├── .gitignore
 └── README.md
@@ -58,35 +63,77 @@ voice-calendar-agent/
 
 **要求**: Python 3.11+
 
-### 2.2 核心依赖
+### 2.2 包管理
 
-```txt
-# requirements.txt
+使用 **uv** 进行包管理，项目配置在 `pyproject.toml` 中。
 
-# 后端框架
-fastapi==0.104.1
-uvicorn==0.24.0
-python-dotenv==1.0.0
+### 2.3 核心依赖
 
-# 语音识别
-vosk==0.3.45
-pyaudio==0.2.14
+```toml
+# pyproject.toml
 
-# 数据库
-sqlalchemy==2.0.23
-aiosqlite==0.19.0
+[project]
+name = "voice-calendar-agent"
+version = "0.1.0"
+description = "语音日历助手 - 以语音交互为核心的日历管理工具"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # 后端框架
+    "fastapi>=0.104.1",
+    "uvicorn[standard]>=0.24.0",
+    "python-dotenv>=1.0.0",
 
-# NLU - 大模型调用
-openai==1.6.1           # 可选，用于调用GPT
-anthropic==0.18.0       # 可选，用于调用Claude
-httpx==0.25.2           # HTTP客户端
+    # 语音识别
+    "vosk>=0.3.45",
+    "pyaudio>=0.2.14",
 
-# GUI
-PyQt6==6.6.1            # 桌面GUI框架
+    # 数据库
+    "sqlalchemy>=2.0.23",
+    "aiosqlite>=0.19.0",
 
-# 工具
-pydantic==2.5.2
-python-multipart==0.0.6
+    # NLU - 大模型调用
+    "openai>=1.6.1",
+    "httpx>=0.25.2",
+
+    # GUI
+    "PyQt6>=6.6.1",
+
+    # 工具
+    "pydantic>=2.5.2",
+    "pydantic-settings>=2.1.0",
+    "python-multipart>=0.0.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.3",
+    "pytest-asyncio>=0.23.2",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.12.0",
+    "black>=23.12.0",
+    "isort>=5.13.0",
+    "ruff>=0.1.0",
+]
+
+[project.scripts]
+voice-calendar = "voice_calendar_agent.__main__:main"
+```
+
+### 2.4 安装命令
+
+```bash
+# 安装项目及依赖
+uv sync
+
+# 安装开发依赖
+uv sync --extra dev
+
+# 添加新依赖
+uv add <package_name>
+
+# 添加开发依赖
+uv add --dev <package_name>
 ```
 
 ---
@@ -595,22 +642,24 @@ class APIClient:
 ### 9.1 环境准备
 
 ```bash
-# 1. 创建虚拟环境
-python3.11 -m venv venv
-source venv/bin/activate  # Linux/Mac
-# venv\Scripts\activate   # Windows
+# 1. 安装uv（如果未安装）
+curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 2. 安装依赖
-pip install -r requirements.txt
+# 2. 克隆项目
+git clone <repository-url>
+cd voice-calendar-agent
 
-# 3. 下载Vosk模型
+# 3. 安装依赖
+uv sync
+
+# 4. 下载Vosk模型
 mkdir -p models/vosk
 cd models/vosk
 wget https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip
 unzip vosk-model-small-cn-0.22.zip
 cd ../..
 
-# 4. 配置环境变量
+# 5. 配置环境变量
 cp .env.example .env
 # 编辑 .env 文件，填入API密钥等配置
 ```
@@ -618,17 +667,21 @@ cp .env.example .env
 ### 9.2 启动服务
 
 ```bash
-# 启动后端服务
-python -m uvicorn src.backend.main:app --reload --host 0.0.0.0 --port 8000
+# 方式1: 使用uv运行（推荐）
+uv run python main.py
 
-# 启动GUI前端
-python src/frontend/gui/app.py
+# 方式2: 使用项目脚本
+uv run voice-calendar
+
+# 方式3: 直接激活虚拟环境运行
+source .venv/bin/activate
+python main.py
 ```
 
 ### 9.3 访问方式
 
 - **API文档**: http://localhost:8000/docs
-- **GUI应用**: 直接运行桌面应用
+- **GUI应用**: 启动后自动显示桌面窗口
 
 ---
 

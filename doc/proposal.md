@@ -71,20 +71,21 @@
 
 | 层级 | 技术选型 | 说明 |
 |------|----------|------|
+| 包管理 | uv | 现代Python包管理器 |
 | 后端框架 | FastAPI | 轻量、高性能、自动生成API文档 |
 | 语音采集 | PyAudio | 跨平台音频采集 |
 | 离线识别 | Vosk / Whisper | 轻量离线语音识别 |
 | 在线识别 | 百度/讯飞 API | 高精度识别（可选） |
-| NLU解析 | 正则 + 关键词匹配 | MVP阶段简单实现 |
+| NLU解析 | LLM API + 正则 | 大模型标准化指令 |
 | 数据存储 | SQLite | 轻量本地数据库 |
-| 前端（可选） | Tkinter / PyQt 或 Vue + Electron | 桌面GUI或Web端 |
+| 前端（可选） | PyQt6 或 Vue + Electron | 桌面GUI或Web端 |
 
 ### 3.3 接口设计
 
 后端提供RESTful API，前端通过HTTP调用：
 
 ```
-POST   /api/events          # 添加事件
+POST   /api/events           # 添加事件
 DELETE /api/events/{id}      # 删除事件
 GET    /api/events           # 查看事件列表
 PUT    /api/events/{id}      # 修改事件
@@ -146,15 +147,6 @@ GET    /api/voice/stream     # WebSocket语音流（可选）
 - ✅ 后端API服务
 - ✅ 简单前端界面（GUI或Web）
 - ✅ 持续语音监听
-
-### 不包含功能
-
-- ❌ 在线语音API（可选扩展）
-- ❌ 事件修改功能（P1）
-- ❌ 提醒通知功能（P1）
-- ❌ 多日历同步
-- ❌ 用户系统
-
 ---
 
 ## 7. 后续扩展方向
